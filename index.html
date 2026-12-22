@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MasterTone — Alterador de Tom em Tempo Real (Android & Windows)</title>
+  <meta name="description" content="Altere o tom de músicas do YouTube, aplicativos e arquivos de áudio em tempo real (-12 a +12 semitons), sem mudar a velocidade e com qualidade de estúdio." />
+  <link rel="icon" type="image/png" href="MasterTone_Logo_300x250.png" />
+  <style>
+    :root {
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Roboto", "Inter", system-ui, sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --shadow-card: 0 18px 48px rgba(0, 0, 0, 0.35);
+      --transition: 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ===== TEMA ESCURO (OBSIDIAN STUDIO) ===== */
+    html[data-theme="dark"] {
+      --bg-canvas: #0b0e14;
+      --bg-header: rgba(16, 20, 29, 0.84);
+      --bg-card: #141923;
+      --bg-card-elev: #1b2230;
+      --bg-control: #202838;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #5ecffd;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --on-accent: #042030;
+      --violet: #818cf8;
+      --violet-soft: rgba(129, 140, 248, 0.18);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.16);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.18);
+      --danger: #ef4444;
+      --fader-track: #0a0d13;
+      --glow-hero: radial-gradient(60% 50% at 50% 0%, rgba(56, 189, 248, 0.18) 0%, rgba(129, 140, 248, 0.08) 45%, transparent 100%);
+    }
+
+    /* ===== TEMA CLARO (STUDIO DAYLIGHT — ALTO CONTRASTE) ===== */
+    html[data-theme="light"] {
+      --bg-canvas: #f4f7fb;
+      --bg-header: rgba(255, 255, 255, 0.88);
+      --bg-card: #ffffff;
+      --bg-card-elev: #eef3f9;
+      --bg-control: #e2eaf4;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --on-accent: #ffffff;
+      --violet: #4f46e5;
+      --violet-soft: rgba(79, 70, 229, 0.12);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warning: #b45309;
+      --warning-soft: rgba(217, 119, 6, 0.14);
+      --danger: #dc2626;
+      --fader-track: #d8e1ec;
+      --shadow-card: 0 14px 36px rgba(15, 23, 42, 0.08);
+      --glow-hero: radial-gradient(60% 50% at 50% 0%, rgba(2, 132, 199, 0.12) 0%, rgba(79, 70, 229, 0.06) 45%, transparent 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background var(--transition), color var(--transition);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* ===== NAVBAR ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-header);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #0f243b, #14192a);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 0 6px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
+    }
+
+    .brand-bar {
+      width: 3.5px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #5ecffd, #818cf8);
+      animation: wavePulse 1.6s ease-in-out infinite;
+    }
+    .brand-bar:nth-child(1) { height: 10px; animation-delay: 0.0s; }
+    .brand-bar:nth-child(2) { height: 17px; animation-delay: 0.15s; }
+    .brand-bar:nth-child(3) { height: 24px; animation-delay: 0.30s; }
+    .brand-bar:nth-child(4) { height: 16px; animation-delay: 0.45s; }
+    .brand-bar:nth-child(5) { height: 11px; animation-delay: 0.60s; }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.82); opacity: 0.85; }
+      50% { transform: scaleY(1.12); opacity: 1; }
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-elev);
+      color: var(--text-primary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform var(--transition), background var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: 0 8px 26px rgba(56, 189, 248, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      position: relative;
+      padding: 68px 0 56px;
+      background: var(--glow-hero);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 42px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 4px var(--success-soft);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.15rem, 4.3vw, 3.35rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 .gradient-text {
+      background: linear-gradient(90deg, var(--accent), var(--violet));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-sub {
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      margin-bottom: 26px;
+      max-width: 540px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .hero-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .hero-media {
+      position: relative;
+    }
+
+    .hero-frame {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-card);
+      background: #0b0e14;
+    }
+
+    .hero-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ===== SECTIONS ===== */
+    section {
+      padding: 64px 0;
+    }
+
+    .section-head {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 40px;
+    }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 12px;
+    }
+
+    .section-head p {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    /* ===== INTERACTIVE PITCH SIMULATOR ===== */
+    .studio-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .studio-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 22px;
+    }
+
+    .studio-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .pitch-big {
+      font-family: var(--font-mono);
+      font-size: clamp(2.4rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+      min-width: 150px;
+    }
+
+    .pitch-big.zero { color: var(--text-primary); }
+    .pitch-big.bypassed { color: var(--warning); }
+
+    .pitch-meta strong {
+      display: block;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .pitch-meta span {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .studio-controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-elev);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mini-btn.active-warn {
+      background: var(--warning);
+      border-color: var(--warning);
+      color: #ffffff;
+    }
+
+    .mini-btn.active-audio {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    /* Bipolar Slider */
+    .fader-wrap {
+      margin: 10px 0 18px;
+    }
+
+    .fader-track-box {
+      position: relative;
+      height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    .fader-bg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 10px;
+      border-radius: 99px;
+      background: var(--fader-track);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .fader-fill {
+      position: absolute;
+      height: 10px;
+      border-radius: 99px;
+      background: var(--accent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+      pointer-events: none;
+    }
+
+    .fader-zero {
+      position: absolute;
+      left: 50%;
+      width: 2px;
+      height: 18px;
+      background: var(--text-primary);
+      opacity: 0.5;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    input[type="range"].bipolar-range {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 36px;
+    }
+
+    input[type="range"].bipolar-range::-webkit-slider-thumb {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    input[type="range"].bipolar-range::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .fader-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 6px;
+      margin: 16px 0 20px;
+    }
+
+    .preset-chip {
+      padding: 8px 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-elev);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .preset-chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 14px 0 18px;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 18px;
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input {
+      accent-color: var(--accent);
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    /* VU Meters */
+    .meters-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 68px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .meter-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .meter-leds {
+      display: grid;
+      grid-template-columns: repeat(32, 1fr);
+      gap: 3px;
+      padding: 4px;
+      background: var(--fader-track);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      height: 18px;
+    }
+
+    .led {
+      border-radius: 2px;
+      background: rgba(34, 197, 94, 0.14);
+      transition: background 0.06s linear;
+    }
+
+    .led.amber { background: rgba(245, 158, 11, 0.14); }
+    .led.red { background: rgba(239, 68, 68, 0.14); }
+    .led.on { background: var(--success); }
+    .led.amber.on { background: var(--warning); }
+    .led.red.on { background: var(--danger); }
+
+    .meter-db {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    /* ===== FEATURES GRID ===== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      transition: transform var(--transition), border-color var(--transition);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .feat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      margin-bottom: 14px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .feat-icon.violet { background: var(--violet-soft); color: var(--violet); }
+    .feat-icon.success { background: var(--success-soft); color: var(--success); }
+    .feat-icon.warning { background: var(--warning-soft); color: var(--warning); }
+
+    .feature-card h3 {
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .feature-card p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    /* ===== PLATFORMS ===== */
+    .platforms-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+    }
+
+    .platform-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .platform-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow-card);
+    }
+
+    .platform-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .platform-badge.desktop {
+      background: var(--violet-soft);
+      color: var(--violet);
+    }
+
+    .platform-card h3 {
+      font-size: 1.38rem;
+      letter-spacing: -0.02em;
+    }
+
+    .platform-card > p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .spec-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 6px 0 10px;
+    }
+
+    .spec-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .spec-list li::before {
+      content: "✓";
+      color: var(--success);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ===== CTA BANNER ===== */
+    .cta-box {
+      background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-card-elev) 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 40px 32px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 28px;
+      align-items: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .cta-logo {
+      width: 144px;
+      height: 120px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+    }
+
+    .cta-copy h2 {
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .cta-copy p {
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 32px 0;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .platforms-grid {
+        grid-template-columns: 1fr;
+      }
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .cta-box {
+        grid-template-columns: 1fr;
+        text-align: center;
+        justify-items: center;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+      .preset-row {
+        grid-template-columns: repeat(6, 1fr);
+      }
+      .studio-card {
+        padding: 18px;
+      }
+      .meter-row {
+        grid-template-columns: 60px 1fr 58px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ===== NAVBAR ===== -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <span class="brand-bar"></span>
+          <span class="brand-bar"></span>
+          <span class="brand-bar"></span>
+          <span class="brand-bar"></span>
+          <span class="brand-bar"></span>
+        </div>
+        <div class="brand-text">
+          <strong>MasterTone</strong>
+          <span>REAL-TIME PITCH ENGINE</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#demo">Demonstração</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#plataformas">Android &amp; Windows</a>
+        <a href="#adquirir">Adquirir</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="theme-btn" type="button" aria-label="Alternar tema claro ou escuro">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Claro</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            Motor Nativo C++20 · Signalsmith Stretch
+          </div>
+          <h1>
+            Mude o tom de qualquer música <span class="gradient-text">em tempo real</span>
+          </h1>
+          <p class="hero-sub">
+            Transponha músicas diretamente do <strong>YouTube</strong>, aplicativos ou arquivos locais entre
+            <strong>-12 e +12 semitons</strong>, mantendo o andamento original intacto, preservando o timbre vocal
+            e com reprodução contínua em segundo plano.
+          </p>
+
+          <div class="hero-ctas">
+            <a href="https://pay.kiwify.com.br/Tj65bFT" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Adquirir MasterTone</a>
+            <a href="#demo" class="btn btn-secondary">Testar Controle de Tom</a>
+          </div>
+
+          <div class="hero-chips">
+            <span class="chip">🎵 YouTube + Áudio Local</span>
+            <span class="chip">🎙️ Preservação de Formantes</span>
+            <span class="chip">🎧 Toca em 2º Plano</span>
+            <span class="chip">🌗 Claro / Escuro / Auto</span>
+          </div>
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-frame">
+            <img src="MasterTone_Anuncio.png" alt="MasterTone — Interface de alteração de tom em tempo real" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== DEMONSTRAÇÃO INTERATIVA ===== -->
+    <section id="demo">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-label">Experimente Agora</span>
+          <h2>Console de Pitch Shift interativo</h2>
+          <p>
+            Arraste o fader bipolar, escolha um intervalo musical ou clique em <strong>Ouvir tom</strong> para testar
+            a transposição em tempo real direto no navegador.
+          </p>
+        </div>
+
+        <div class="studio-card">
+          <div class="studio-top">
+            <div class="studio-readout">
+              <div id="pitchDisplay" class="pitch-big zero">0.00</div>
+              <div class="pitch-meta">
+                <strong>SEMITONS</strong>
+                <span id="intervalDisplay">Tom Original (Uníssono)</span>
+              </div>
+            </div>
+
+            <div class="studio-controls-right">
+              <button class="mini-btn" type="button" id="btnMinus">-1</button>
+              <button class="mini-btn" type="button" id="btnPlus">+1</button>
+              <button class="mini-btn" type="button" id="btnReset">Reset</button>
+              <button class="mini-btn" type="button" id="btnBypass">Bypass</button>
+              <button class="mini-btn" type="button" id="btnPreviewAudio">▶ Ouvir tom</button>
+            </div>
+          </div>
+
+          <div class="fader-wrap">
+            <div class="fader-track-box">
+              <div class="fader-bg"></div>
+              <div id="faderFill" class="fader-fill" style="left:50%;width:0%;"></div>
+              <div class="fader-zero"></div>
+              <input id="pitchSlider" class="bipolar-range" type="range" min="-12" max="12" step="0.05" value="0" aria-label="Ajuste de semitons" />
+            </div>
+            <div class="fader-scale">
+              <span>-12</span><span>-9</span><span>-6</span><span>-3</span><span>0</span><span>+3</span><span>+6</span><span>+9</span><span>+12</span>
+            </div>
+          </div>
+
+          <div class="preset-row" id="presetRow"></div>
+
+          <div class="toggles-row">
+            <label class="toggle-item">
+              <input type="checkbox" id="chkInteger" />
+              Passos inteiros (-12 a +12)
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkFormants" checked />
+              Preservar timbre vocal (Formantes)
+            </label>
+          </div>
+
+          <div class="meters-box">
+            <div class="meter-row">
+              <span class="meter-label">ENTRADA</span>
+              <div class="meter-leds" id="meterIn"></div>
+              <span class="meter-db" id="dbIn">-inf dB</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">SAÍDA</span>
+              <div class="meter-leds" id="meterOut"></div>
+              <span class="meter-db" id="dbOut">-inf dB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== RECURSOS ===== -->
+    <section id="recursos">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-label">Qualidade de Estúdio</span>
+          <h2>Projetado para músicos, cantores e estudo diário</h2>
+          <p>
+            Cada detalhe foi construído para entregar baixa latência, som natural e uma interface intuitiva tanto no celular quanto no computador.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feat-icon">▶</div>
+            <h3>YouTube Integrado</h3>
+            <p>
+              Pesquise vídeos dentro do próprio app, cole links ou compartilhe direto do YouTube. Alterne instantaneamente entre <strong>Vídeo + Áudio</strong> e <strong>Somente Áudio</strong>.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feat-icon violet">⚡</div>
+            <h3>Motor C++20 Signalsmith</h3>
+            <p>
+              Processamento espectral nativo compilado via NDK (Android) e MSVC (Windows) com 4 presets de qualidade/latência e zero distorção de andamento.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feat-icon violet">🎙️</div>
+            <h3>Preservação de Formantes</h3>
+            <p>
+              Mantém o timbre natural da voz humana mesmo em transposições grandes, evitando voz fina ao subir o tom ou voz grossa ao descer.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feat-icon success">🎧</div>
+            <h3>Toque em Segundo Plano</h3>
+            <p>
+              Serviço Media3 dedicado no Android para ouvir com a tela bloqueada ou em outros apps, com controles na notificação e pausa automática ao desconectar fones.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feat-icon warning">🎚️</div>
+            <h3>Bypass, Ganho e VU Meters</h3>
+            <p>
+              Bypass instantâneo compensado em latência sem cliques, ganho de saída com Soft Limiter anti-clipping e medidores VU com Peak-Hold em tempo real.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feat-icon">🌗</div>
+            <h3>Temas &amp; Persistência Total</h3>
+            <p>
+              Temas Claro, Escuro e Automático com alto contraste de leitura, histórico de faixas, ajustes salvos automaticamente, botão voltar em 1 nível e confirmação ao sair.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MULTIPLATAFORMA ===== -->
+    <section id="plataformas">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-label">Ecossistema Multiplataforma</span>
+          <h2>Mesmo motor de estúdio no Android e no Windows</h2>
+          <p>
+            Use no celular para ensaios, karaokê e estudo com YouTube, ou no PC para alterar o tom de qualquer aplicativo em tempo real.
+          </p>
+        </div>
+
+        <div class="platforms-grid">
+          <div class="platform-card featured">
+            <span class="platform-badge">Mobile · Android 8.0+</span>
+            <h3>MasterTone Android</h3>
+            <p>
+              Construído em Kotlin + Jetpack Compose (Material 3) + Media3 + NDK C++20 para máxima fluidez e economia de bateria.
+            </p>
+            <ul class="spec-list">
+              <li>Pesquisa nativa do YouTube + colar link + botão Compartilhar</li>
+              <li>Fallback inteligente (InnerTube + HLS VisionOS + NewPipeExtractor)</li>
+              <li>Suporte a arquivos locais (MP3, WAV, FLAC, OGG, M4A)</li>
+              <li>Reprodução contínua em segundo plano com controles na tela de bloqueio</li>
+              <li>Fader bipolar com retorno háptico, duplo toque para zerar e ganho com Soft Limiter</li>
+              <li>Temas Claro, Escuro e Automático com alto contraste WCAG</li>
+            </ul>
+          </div>
+
+          <div class="platform-card">
+            <span class="platform-badge desktop">Desktop · Windows 10 &amp; 11</span>
+            <h3>MasterTone Desktop</h3>
+            <p>
+              Aplicação nativa ultraleve em C++20 + WASAPI + Direct3D 11 / Dear ImGui que isola e altera o tom de qualquer processo individual.
+            </p>
+            <ul class="spec-list">
+              <li>Isolamento por aplicativo (Chrome, Spotify, VLC, jogos, DAWs) sem afetar o restante do sistema</li>
+              <li>WASAPI Process Loopback nativo no Windows 11 e Modo Dispositivo Virtual no Windows 10</li>
+              <li>Threads de áudio de alta prioridade (MMCSS Pro Audio) e Ring Buffer lock-free</li>
+              <li>Interface Obsidian Studio com barra de título escura nativa e medidores VU em 60 FPS</li>
+              <li>Atalhos globais de teclado (Ctrl+↑/↓, Ctrl+0, Ctrl+B) e recuperação automática de roteamento</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CTA / PAGAMENTO KIWIFY ===== -->
+    <section id="adquirir">
+      <div class="container">
+        <div class="cta-box">
+          <img class="cta-logo" src="MasterTone_Logo_300x250.png" alt="Logo MasterTone" />
+          <div class="cta-copy">
+            <h2>Garanta acesso completo ao MasterTone</h2>
+            <p>
+              Receba acesso imediato às versões completas para <strong>Android (APK)</strong> e <strong>Windows (.exe)</strong> com pagamento seguro pela Kiwify.
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a href="https://pay.kiwify.com.br/Tj65bFT" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              Adquirir Agora
+            </a>
+            <span style="font-size:0.78rem;color:var(--text-muted);text-align:center;">
+              🔒 Pagamento seguro via Kiwify · Acesso imediato
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>MasterTone</strong> · Real-Time Pitch Engine</div>
+      <div>Signalsmith Stretch 1.4.0 (MIT) · Android Media3 &amp; Jetpack Compose · Windows WASAPI &amp; Dear ImGui</div>
+    </div>
+  </footer>
+
+  <script>
+    // ===== CONTROLE DE TEMA (ESCURO / CLARO COM PERSISTÊNCIA) =====
+    const root = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeLabel = document.getElementById("themeLabel");
+
+    function applyTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      localStorage.setItem("mastertone_web_theme", theme);
+      if (theme === "dark") {
+        themeIcon.textContent = "☀️";
+        themeLabel.textContent = "Claro";
+      } else {
+        themeIcon.textContent = "🌙";
+        themeLabel.textContent = "Escuro";
+      }
+    }
+
+    const savedTheme = localStorage.getItem("mastertone_web_theme");
+    if (savedTheme === "light" || savedTheme === "dark") {
+      applyTheme(savedTheme);
+    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+      applyTheme("light");
+    } else {
+      applyTheme("dark");
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    // ===== CONSOLE INTERATIVO DE PITCH SHIFT + WEB AUDIO PREVIEW =====
+    const intervals = [
+      "Uníssono", "2ª Menor", "2ª Maior", "3ª Menor", "3ª Maior",
+      "4ª Justa", "Trítono", "5ª Justa", "6ª Menor", "6ª Maior",
+      "7ª Menor", "7ª Maior", "1 Oitava"
+    ];
+    const presets = [-12, -7, -5, -2, -1, 0, 1, 2, 5, 7, 12];
+
+    let semitones = 0;
+    let integerSteps = false;
+    let bypass = false;
+
+    const pitchDisplay = document.getElementById("pitchDisplay");
+    const intervalDisplay = document.getElementById("intervalDisplay");
+    const pitchSlider = document.getElementById("pitchSlider");
+    const faderFill = document.getElementById("faderFill");
+    const presetRow = document.getElementById("presetRow");
+    const chkInteger = document.getElementById("chkInteger");
+    const btnBypass = document.getElementById("btnBypass");
+    const btnPreviewAudio = document.getElementById("btnPreviewAudio");
+
+    // Cria botões de preset
+    const presetBtns = [];
+    presets.forEach((val) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset-chip";
+      b.textContent = val === 0 ? "0" : (val > 0 ? `+${val}` : `${val}`);
+      b.addEventListener("click", () => setPitch(val));
+      presetRow.appendChild(b);
+      presetBtns.push({ val, el: b });
+    });
+
+    // Cria 32 LEDs em cada medidor VU
+    function buildLeds(containerId) {
+      const el = document.getElementById(containerId);
+      const leds = [];
+      for (let i = 0; i < 32; i++) {
+        const d = document.createElement("div");
+        const frac = (i + 1) / 32;
+        d.className = "led" + (frac > 0.9 ? " red" : frac > 0.72 ? " amber" : "");
+        el.appendChild(d);
+        leds.push(d);
+      }
+      return leds;
+    }
+    const inLeds = buildLeds("meterIn");
+    const outLeds = buildLeds("meterOut");
+    const dbInEl = document.getElementById("dbIn");
+    const dbOutEl = document.getElementById("dbOut");
+
+    function formatInterval(st) {
+      if (Math.abs(st) < 0.005) return "Tom Original (Uníssono)";
+      const absSt = Math.abs(st);
+      const rounded = Math.round(absSt);
+      const dir = st > 0 ? "↑" : "↓";
+      const ratio = Math.pow(2, st / 12).toFixed(3);
+      if (Math.abs(absSt - rounded) < 0.05 && rounded >= 1 && rounded <= 12) {
+        return `${dir} ${intervals[rounded]}  ·  ×${ratio}`;
+      }
+      return `${dir} Microtom  ·  ×${ratio}`;
+    }
+
+    function updateUi() {
+      const isZero = Math.abs(semitones) < 0.005;
+      pitchDisplay.textContent = isZero ? "0.00" : (semitones > 0 ? `+${semitones.toFixed(2)}` : semitones.toFixed(2));
+      pitchDisplay.className = "pitch-big" + (bypass ? " bypassed" : (isZero ? " zero" : ""));
+      intervalDisplay.textContent = formatInterval(semitones) + (bypass ? " (Bypass)" : "");
+
+      pitchSlider.value = semitones;
+      const norm = (semitones + 12) / 24;
+      const leftPct = Math.min(0.5, norm) * 100;
+      const widthPct = Math.abs(norm - 0.5) * 100;
+      faderFill.style.left = `${leftPct}%`;
+      faderFill.style.width = `${widthPct}%`;
+      faderFill.style.background = bypass ? "var(--warning)" : "var(--accent)";
+
+      presetBtns.forEach(({ val, el }) => {
+        el.classList.toggle("selected", Math.abs(semitones - val) < 0.01);
+      });
+
+      btnBypass.textContent = bypass ? "BYPASS: ON" : "Bypass";
+      btnBypass.classList.toggle("active-warn", bypass);
+
+      updateAudioPitch();
+    }
+
+    function setPitch(val) {
+      let clamped = Math.max(-12, Math.min(12, val));
+      if (integerSteps) clamped = Math.round(clamped);
+      else if (Math.abs(clamped) < 0.06) clamped = 0;
+      else clamped = Math.round(clamped * 20) / 20;
+      semitones = clamped;
+      updateUi();
+    }
+
+    pitchSlider.addEventListener("input", (e) => setPitch(parseFloat(e.target.value)));
+    pitchSlider.addEventListener("dblclick", () => setPitch(0));
+    document.getElementById("btnMinus").addEventListener("click", () => setPitch(semitones - 1));
+    document.getElementById("btnPlus").addEventListener("click", () => setPitch(semitones + 1));
+    document.getElementById("btnReset").addEventListener("click", () => setPitch(0));
+    btnBypass.addEventListener("click", () => {
+      bypass = !bypass;
+      updateUi();
+    });
+    chkInteger.addEventListener("change", (e) => {
+      integerSteps = e.target.checked;
+      pitchSlider.step = integerSteps ? "1" : "0.05";
+      setPitch(semitones);
+    });
+
+    // ===== SINTETIZADOR WEB AUDIO SUAVE PARA TESTAR TRANSPOSIÇÃO AO VIVO =====
+    let audioCtx = null;
+    let oscs = [];
+    let masterGain = null;
+    let previewOn = false;
+    const baseChordHz = [220.0, 277.18, 329.63, 440.0]; // Acorde A Maior quente
+
+    function updateAudioPitch() {
+      if (!previewOn || !audioCtx) return;
+      const effectiveSt = bypass ? 0 : semitones;
+      const mult = Math.pow(2, effectiveSt / 12);
+      const now = audioCtx.currentTime;
+      oscs.forEach((osc, idx) => {
+        osc.frequency.setTargetAtTime(baseChordHz[idx] * mult, now, 0.02);
+      });
+    }
+
+    function toggleAudioPreview() {
+      if (previewOn) {
+        previewOn = false;
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+          setTimeout(() => {
+            oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
+            oscs = [];
+          }, 160);
+        }
+        btnPreviewAudio.textContent = "▶ Ouvir tom";
+        btnPreviewAudio.classList.remove("active-audio");
+        return;
+      }
+
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      if (!audioCtx) audioCtx = new AudioContextCtor();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 1400;
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      filter.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      const effectiveSt = bypass ? 0 : semitones;
+      const mult = Math.pow(2, effectiveSt / 12);
+      oscs = baseChordHz.map((hz, i) => {
+        const osc = audioCtx.createOscillator();
+        osc.type = i === 0 ? "triangle" : "sine";
+        osc.frequency.value = hz * mult;
+        const g = audioCtx.createGain();
+        g.gain.value = i === 0 ? 0.35 : 0.2;
+        osc.connect(g);
+        g.connect(filter);
+        osc.start();
+        return osc;
+      });
+
+      masterGain.gain.setTargetAtTime(0.22, audioCtx.currentTime, 0.06);
+      previewOn = true;
+      btnPreviewAudio.textContent = "■ Parar som";
+      btnPreviewAudio.classList.add("active-audio");
+    }
+
+    btnPreviewAudio.addEventListener("click", toggleAudioPreview);
+
+    // Animação suave dos medidores VU
+    function renderMeters(t) {
+      const active = previewOn;
+      const inLevel = active ? (0.64 + 0.14 * Math.sin(t * 0.007) + 0.07 * Math.sin(t * 0.019)) : 0;
+      const shiftFactor = bypass ? 1.0 : 0.96;
+      const outLevel = active ? Math.min(0.95, inLevel * shiftFactor + 0.04 * Math.cos(t * 0.013)) : 0;
+
+      const inCount = Math.round(inLevel * 32);
+      const outCount = Math.round(outLevel * 32);
+      inLeds.forEach((led, i) => led.classList.toggle("on", i < inCount));
+      outLeds.forEach((led, i) => led.classList.toggle("on", i < outCount));
+
+      dbInEl.textContent = active ? `${(-60 + inLevel * 60).toFixed(1)} dB` : "-inf dB";
+      dbOutEl.textContent = active ? `${(-60 + outLevel * 60).toFixed(1)} dB` : "-inf dB";
+      requestAnimationFrame(renderMeters);
+    }
+
+    updateUi();
+    requestAnimationFrame(renderMeters);
+  </script>
+</body>
+</html>
